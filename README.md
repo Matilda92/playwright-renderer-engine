@@ -1,23 +1,23 @@
 # Playwright Renderer
 
 ![Version](https://img.shields.io/badge/version-1.10.0-blue)
-![Node](https://img.shields.io/badge/Node.js-CommonJS-green)
-![Playwright](https://img.shields.io/badge/Browser-Playwright-45ba4b)
+![Runtime](https://img.shields.io/badge/Node.js-CommonJS-green)
+![Browser](https://img.shields.io/badge/rendering-Playwright%20%2F%20Chromium-45ba4b)
 ![License](https://img.shields.io/badge/license-Proprietary-lightgrey)
-
-Playwright Renderer is an automation-first rendering engine that transforms structured JSON into HTML documents, PNG slide images, PDFs and rendering metadata.
-
-It is designed to operate as the rendering layer within larger content automation systems, separating document rendering from content generation, storage and publishing.
 
 **A structured document. Multiple output formats.**
 
-The engine uses a staged processing pipeline, a registry-based architecture and browser-based rendering to turn declarative content into reusable visual assets. Its HTTP interface makes it possible to integrate rendering into external applications and automated workflows.
+Playwright Renderer is an automation-first rendering engine that transforms structured JSON into HTML documents, PNG slide images, PDFs and rendering metadata. It is designed to serve as the rendering layer inside larger content-automation systems, keeping document rendering separate from upstream content generation and downstream storage or publishing.
 
-## Project Overview
+The engine combines a staged processing pipeline, registry-based modules, a document model, HTML serialization and browser-based rendering. Its HTTP interface allows external applications and automated workflows to submit documents for rendering.
 
-| Item | Value |
+> This repository is a selected, portfolio-oriented release. It includes application source, registry modules and generic examples while excluding private deployment configuration, internal dashboards, historical backups and operational artefacts.
+
+## Project overview
+
+| Area | Implementation |
 |---|---|
-| Version | `1.10.0` |
+| Release | `1.10.0` |
 | Runtime | Node.js |
 | Language | JavaScript (CommonJS) |
 | HTTP layer | Express |
@@ -27,90 +27,82 @@ The engine uses a staged processing pipeline, a registry-based architecture and 
 | Input | Structured JSON |
 | Outputs | HTML, PNG, PDF and metadata |
 
-This repository is a portfolio-oriented release of the rendering engine. It presents selected application source, registry modules and generic examples without including private deployment configuration, internal dashboards, historical backups or operational artefacts.
+## Capabilities
 
-## Design Principles
+- Registry-driven components, layouts, themes and output handlers.
+- Declarative JSON input and an internal document model.
+- Staged payload processing and validation.
+- Render-tree construction and HTML serialization.
+- Browser-based PNG rendering with Playwright and Chromium.
+- PDF conversion through Gotenberg.
+- Artifact collection and metadata manifest generation.
+- Temporary output storage and scheduled cleanup.
 
-- **Separation of concerns:** rendering is independent of upstream content generation and downstream publishing.
-- **Registry-driven extensibility:** components, layouts, themes and output handlers are loaded through dedicated registries.
-- **Structured input over imperative rendering:** payloads describe what should be rendered rather than prescribing browser operations.
-- **One document, multiple outputs:** a common document model feeds multiple rendering and export paths.
-- **Predictable pipelines:** document processing is divided into explicit stages.
-- **Reusable rendering logic:** document models, render trees and serializers separate content structure from HTML generation.
-- **Temporary artifact handling:** generated assets are managed separately from rendering logic.
-- **Maintainability before optimization:** the architecture favors clear boundaries and replaceable services.
+## Architecture
 
-## System Architecture
-
-The renderer accepts a structured request, processes it through a sequence of pipeline stages, and produces one or more output artifacts.
+A request moves through document preparation before being rendered and exported. The API, pipeline, rendering services and artifact management have distinct responsibilities.
 
 ```mermaid
 flowchart TD
-    Client[Client / Automation Workflow] --> API[Express API]
+    Client[Client / Automation] --> API[Express API]
     API --> Pipeline[Pipeline Runner]
-    Pipeline --> Validation[Validation Stages]
+    Pipeline --> Validation[Validation and Normalization]
     Validation --> Theme[Theme Resolution]
-    Theme --> Document[Document Construction]
-    Document --> Tree[Render Tree Builder]
-    Tree --> Serializer[HTML Serializer]
-    Serializer --> HTML[Serialized HTML]
+    Theme --> Model[Document Model]
+    Model --> Tree[Render Tree]
+    Tree --> HTML[HTML Serializer]
     HTML --> Browser[Playwright / Chromium]
-    Browser --> PNG[PNG Slide Output]
-    HTML --> Gotenberg[Gotenberg PDF Service]
-    Gotenberg --> PDF[PDF Output]
-    PNG --> Assets[Asset Management]
+    HTML --> PDF[Gotenberg PDF Service]
+    Browser --> PNG[PNG Slides]
+    PNG --> Assets[Asset Manager]
     PDF --> Assets
     HTML --> Assets
-    Assets --> Metadata[Metadata Manifest]
+    Assets --> Manifest[Metadata Manifest]
     Assets --> Cleanup[Cleanup Service]
+```
 
-### Request Lifecycle
+### Request lifecycle
 
-1. A client submits a structured JSON payload.
-2. The API accepts the request and passes it to the rendering pipeline.
-3. Validation stages check the payload structure, normalize its contents and evaluate business rules.
-4. Theme and registry information are resolved.
-5. The document model is constructed and converted into a render tree.
-6. The HTML serializer generates the document markup.
-7. Playwright renders browser-based outputs, while Gotenberg handles PDF conversion.
-8. Generated artifacts and rendering metadata are collected and made available to the caller.
-9. The cleanup service manages eligible temporary artifacts.
+1. A client submits a structured JSON payload to the API.
+2. The API assigns a job identifier and invokes the rendering pipeline.
+3. The pipeline validates and normalizes the payload, evaluates business rules and resolves the selected theme.
+4. The document model is constructed and checked for required assets.
+5. The document is converted into a render tree and serialized as HTML.
+6. Playwright renders browser-based image output; Gotenberg converts HTML to PDF.
+7. Generated artifacts and metadata are collected into the response manifest.
+8. The cleanup service schedules eligible temporary output for deletion.
 
-### Pipeline Stages
+### Pipeline stages
 
-| Stage | Responsibility |
-|---|---|
-| Schema validation | Checks the expected payload structure. |
-| Payload normalization | Normalizes supported input values and structures. |
-| Business validation | Evaluates document and content rules. |
-| Theme resolution | Resolves the selected theme. |
-| Document construction | Builds the internal document model. |
-| Tree construction | Converts the document model into a render tree. |
-| HTML serialization | Produces the HTML representation. |
-| Output rendering | Generates the requested output formats. |
-| Artifact export | Collects generated files and metadata. |
-| Runtime validation | Updates the document's processing state. |
+The following sequence reflects the stage order in `src/pipeline/index.js`.
 
-The pipeline separates document preparation from browser rendering and output conversion. This makes individual stages easier to inspect, maintain and extend.
+| Order | Stage | Responsibility |
+|---:|---|---|
+| 1 | Schema validation | Checks the expected payload structure. |
+| 2 | Payload normalization | Normalizes supported input values and structures. |
+| 3 | Business validation | Evaluates document and content rules. |
+| 4 | Theme resolution | Resolves the selected theme. |
+| 5 | Document construction | Builds the internal document model. |
+| 6 | Asset validation | Checks registered and referenced assets. |
+| 7 | Render-tree construction | Builds the hierarchy used for serialization. |
+| 8 | Document rendering | Produces the HTML representation and browser-rendered output. |
+| 9 | Runtime validation | Updates the document processing state; it is not independent visual verification. |
+| 10 | Output export | Collects generated artifacts. |
+| 11 | Metadata writing | Writes the output manifest and metadata. |
+| 12 | Cleanup | Runs the pipeline cleanup stage; completed jobs also schedule temporary-file cleanup. |
 
-## Registry Architecture
+## Registry architecture
 
-The renderer uses a registry-based design to keep document elements and output formats modular.
-
-The registry organizes the following module types:
+The registry loader discovers JavaScript modules from dedicated directories. This keeps reusable document elements and output handlers separate from the pipeline orchestration.
 
 | Registry | Purpose |
 |---|---|
-| Components | Defines reusable document elements. |
-| Layouts | Defines document and slide arrangements. |
-| Themes | Provides visual styling and presentation rules. |
-| Outputs | Defines supported output handlers. |
+| Components | Reusable document elements. |
+| Layouts | Document and slide arrangements. |
+| Themes | Visual styling and presentation rules. |
+| Outputs | Output-format handlers. |
 
-Modules are discovered and loaded from their respective registry directories. This allows supported elements and rendering options to be extended without placing all rendering logic in a single module.
-
-### Current Registry Inventory
-
-The selected release contains:
+### Included registry inventory
 
 | Module type | Included modules |
 |---|---:|
@@ -119,20 +111,18 @@ The selected release contains:
 | Themes | 2 |
 | Output handlers | 2 |
 
-### Document and Rendering Model
+### Document and rendering model
 
-The rendering process separates content structure from its final visual representation.
+- **Document model** — represents the structured document and its content.
+- **Render tree** — converts document structures into a hierarchy suitable for serialization.
+- **HTML serializer** — generates HTML and incorporates theme and print styling.
+- **Browser renderer** — uses Playwright and Chromium for browser-based rendering.
+- **PDF conversion** — delegates PDF generation to the configured Gotenberg service.
+- **Asset management** — registers generated files and assembles their metadata.
 
-- **Document model:** represents the structured document and its content.
-- **Render tree:** translates document structures into a hierarchy suitable for serialization.
-- **HTML serializer:** converts the render tree into HTML and incorporates theme and print styling.
-- **Browser renderer:** uses Playwright and Chromium to render browser-based outputs.
-- **PDF conversion:** delegates PDF generation to the configured Gotenberg service.
-- **Asset management:** handles generated artifacts and their associated metadata.
+This separation provides a consistent document representation while allowing rendering and export responsibilities to remain modular.
 
-This separation provides a foundation for supporting multiple output formats while keeping the underlying document representation consistent.
-
-## Installation
+## Quick start
 
 ### Requirements
 
@@ -141,131 +131,152 @@ This separation provides a foundation for supporting multiple output formats whi
 - A running Gotenberg service for PDF generation.
 - A compatible environment for running the Express API.
 
-### Install Dependencies
+### Install
 
-Install project dependencies from the release directory:
+Clone the public release and install its dependencies:
 
-`npm install`
+```bash
+git clone https://github.com/Matilda92/playwright-renderer-engine.git
+cd playwright-renderer-engine
+npm install
+npx playwright install chromium
+```
 
-Install the Playwright Chromium browser:
+### Configure
 
-`npx playwright install chromium`
+Use `.env.example` as a reference for the runtime environment. The application does **not** automatically load `.env` files; provide variables through your shell, container or process manager.
 
-### Configure the Environment
+| Variable | Example | Purpose |
+|---|---|---|
+| `PORT` | `3005` | Express API port. |
+| `PUBLIC_BASE_URL` | `http://localhost:3005` | Base URL used when generating asset URLs. |
+| `GOTENBERG_URL` | `http://localhost:3000` | Gotenberg service URL. |
+| `CLEANUP_MINUTES` | `10` | Temporary asset lifetime in minutes. |
 
-Use `.env.example` as a reference for deployment configuration.
-
-The application does not automatically load `.env` files. Supply environment variables through the shell, container or process manager.
-
-Review service URLs and the port before starting the application.
+Review the service URLs and network access for your environment before starting the application.
 
 ### Start the API
 
-Start the service with:
+```bash
+npm start
+```
 
-`npm start`
+The API listens on port `3005` by default.
 
-The default API port is `3005`.
+Check that it responds:
 
-### Run the Sample
+```bash
+curl -s http://localhost:3005/health
+```
 
-Execute the included example with:
+Example response:
 
-`npm run run-sample`
+```json
+{
+  "success": true,
+  "service": "playwright-renderer",
+  "status": "up"
+}
+```
 
-The sample runs the example payload through the rendering pipeline and prints the resulting document state, artifact manifest and reported errors.
+### Run the included sample
 
-## Configuration
+```bash
+npm run run-sample
+```
 
-The release includes an `.env.example` file documenting the main service settings:
+The sample runner invokes the rendering pipeline with `examples/payload.json` and prints the document state, artifact manifest and reported errors.
 
-| Variable | Example |
-|---|---|
-| `PORT` | `3005` |
-| `PUBLIC_BASE_URL` | `http://localhost:3005` |
-| `GOTENBERG_URL` | `http://localhost:3000` |
-| `CLEANUP_MINUTES` | `10` |
-
-These are example values, not production credentials or deployment settings.
-
-## API Reference
-
-The Express API exposes an HTTP interface for submitting rendering requests and checking service health.
+## HTTP API
 
 | Method | Endpoint | Purpose |
 |---|---|---|
-| `GET` | `/health` | Checks API availability. |
-| `POST` | `/render` | Submits a document for rendering. |
+| `GET` | `/health` | Returns API availability. |
+| `POST` | `/render` | Submits a JSON document for rendering. |
 
-### Health Check
+### Submit a render request
 
-Use `GET /health` to check whether the API is responding.
+```bash
+curl -X POST http://localhost:3005/render \
+  -H "Content-Type: application/json" \
+  --data @examples/payload.json
+```
 
-### Render Request
+The API accepts JSON request bodies with a 20 MB body-size limit. A successful response includes a job identifier, processing state and artifact manifest. Rendering errors are returned through the HTTP response.
 
-Submit a JSON document to `POST /render` with the required payload structure and supported rendering options.
+### Payload shape
 
-The API uses JSON request bodies and applies a request-size limit. Rendering errors are returned through the HTTP response.
+Payloads are declarative: they describe the content to render rather than the browser operations used to render it.
 
-### Request Contract
+```json
+{
+  "version": "1.0",
+  "theme": "minimal",
+  "layout": "hero",
+  "slides": [
+    {
+      "id": "slide-1",
+      "metadata": { "title": "Example document" },
+      "components": [
+        { "type": "title", "text": "A rendered title" },
+        { "type": "paragraph", "text": "A short example paragraph." },
+        {
+          "type": "image",
+          "src": "https://picsum.photos/1200/800",
+          "alt": "Example image"
+        }
+      ]
+    }
+  ]
+}
+```
 
-The example payloads in the `examples/` directory demonstrate the expected document structure, including document version, theme, layout and slide content.
-
-Supported payload fields and component types are determined by the implementation and the registered modules included in this release.
-
-## Supported Content Model
-
-The renderer builds documents from structured content rather than requiring callers to construct HTML directly.
-
-### Components
-
-Registered components represent reusable content elements. The included examples demonstrate titles, paragraphs and images.
-
-### Layouts
-
-Layouts define how document content is arranged. The selected release includes multiple layout modules that can be inspected in `src/registry/layouts/`.
-
-### Themes
-
-Themes provide visual styling and presentation rules. Available theme modules are located in `src/registry/themes/`.
-
-### Output Formats
-
-The release includes output handlers for browser-based image rendering and PDF generation. HTML is produced through the serialization layer.
+The included examples demonstrate the expected document structure. Supported fields and component types are determined by the implementation and modules registered in this release.
 
 ## Examples
 
-Two generic example payloads are included:
-
 | File | Description |
 |---|---|
-| `examples/payload.json` | A single-slide rendering example. |
-| `examples/payload-multi.json` | A multi-slide rendering example. |
+| `examples/payload.json` | Single-slide rendering example. |
+| `examples/payload-multi.json` | Multi-slide rendering example. |
 
-The examples use generic content and external placeholder images. Replace those image references with accessible assets when adapting the payloads.
+The examples use generic content and external placeholder images. Replace image references with assets accessible from the rendering environment when adapting them.
 
-The sample runner in `scripts/run-sample.js` demonstrates how to invoke the rendering pipeline using the included example.
+## Output and manifest
 
-## Core Services
+A successful render response includes a job identifier, document state and a manifest describing the generated artifacts. Artifact records identify the output kind, role, format, filename and URL where applicable.
 
-The application is organized into focused modules that support the rendering lifecycle:
+Typical artifact categories include:
 
-- `src/api.js` — Express API entry point and HTTP routes.
-- `src/server.js` — Application service initialization and pipeline execution.
-- `src/pipeline/` — Document processing stages and orchestration.
-- `src/model/` — Document model definitions and operations.
-- `src/tree/` — Render tree construction and serialization support.
-- `src/serializers/` — HTML serialization.
-- `src/renderers/` — Browser-based rendering.
-- `src/registry/` — Components, layouts, themes and output handlers.
-- `src/assets/` — Generated asset management.
-- `src/services/` — Supporting application services.
-- `src/storage/` — Storage-related modules.
-- `src/config/` — Runtime configuration.
-- `src/validators/` — Payload and processing validation.
-- `src/utils/` — Shared utilities.
+| Kind | Description |
+|---|---|
+| `image` | PNG slide output. |
+| `pdf` | PDF document output. |
+| `html` | Serialized HTML output. |
+| `metadata` | Manifest and associated metadata. |
 
-## Repository Structure
+Generated files are stored as temporary job artifacts. Downstream workflows should retrieve any required files before the configured cleanup period expires.
+
+## Core source map
+
+| Path | Responsibility |
+|---|---|
+| `src/api.js` | Express API entry point and HTTP routes. |
+| `src/server.js` | Service initialization and pipeline execution. |
+| `src/pipeline/` | Processing stages and orchestration. |
+| `src/model/` | Document model definitions and operations. |
+| `src/tree/` | Render-tree construction and serialization support. |
+| `src/serializers/` | HTML serialization. |
+| `src/renderers/` | Browser-based rendering. |
+| `src/registry/` | Components, layouts, themes and output handlers. |
+| `src/assets/` | Generated asset management. |
+| `src/services/` | Supporting application services. |
+| `src/storage/` | Storage-related modules. |
+| `src/config/` | Runtime configuration. |
+| `src/validators/` | Payload and processing validation. |
+| `src/utils/` | Shared utilities. |
+
+## Repository structure
 
 ```text
 playwright-renderer-engine/
@@ -293,69 +304,64 @@ playwright-renderer-engine/
 └── README.md
 ```
 
-## Testing
+## Testing and verification
 
-The release includes a sample runner for exercising the rendering pipeline:
+The public release includes a sample runner:
 
-`npm run run-sample`
+```bash
+npm run run-sample
+```
 
-JavaScript source files can be checked for syntax errors with:
+Individual JavaScript files can be checked for syntax errors with:
 
-`node --check path/to/file.js`
+```bash
+node --check path/to/file.js
+```
 
-A dedicated automated test suite is not included in this public release. The sample runner is an execution example, not a replacement for automated regression testing.
+A dedicated automated regression test suite is not included in this release. The sample runner is an execution example, not a substitute for automated regression testing.
 
-## Deployment and Security Considerations
+## Deployment and security considerations
 
-- Run the API behind an appropriately configured reverse proxy when exposing it beyond a trusted environment.
-- The current API does not provide built-in authentication or rate limiting.
-- The default listener binds to all network interfaces unless configured otherwise.
-- Review the Playwright Chromium launch configuration and its sandbox settings before deployment.
-- Keep service URLs and environment-specific configuration outside committed source files.
+- The API does not include built-in authentication, authorization or rate limiting.
+- The default listener binds to all network interfaces (`0.0.0.0`); restrict network exposure appropriately.
+- Place the service behind a suitably configured reverse proxy when exposing it beyond a trusted environment.
+- Review the Playwright Chromium launch configuration and sandbox settings for your deployment.
+- Keep environment-specific configuration and credentials outside committed source files.
 - Restrict access to generated files and temporary output directories.
-- Ensure the Gotenberg service is reachable from the rendering application.
+- Ensure the Gotenberg service is reachable from the renderer.
 - External image URLs require network access from the rendering environment.
-- Configure cleanup and storage retention according to the deployment environment.
+- Configure cleanup and storage retention to suit your deployment.
 
-The included configuration and examples are starting points. They should be reviewed before production use.
+The included configuration and examples are starting points and should be reviewed before production use.
 
-## Scope and Limitations
+## Scope and limitations
 
-This repository contains a selected release of the rendering engine intended for technical review and portfolio demonstration.
+This repository is a selected release intended for technical review and portfolio demonstration. It does not include:
 
-The following capabilities are outside the scope of this release:
-
-- A built-in authentication and authorization system.
+- Built-in authentication or authorization.
 - Built-in API rate limiting.
 - A comprehensive automated regression test suite.
-- A complete frontend management dashboard.
+- A frontend management dashboard.
 - Automatic loading of `.env` files.
-- Guaranteed access to external image resources.
+- Guaranteed availability of external image resources.
 
-The runtime validation stage updates document processing state; it does not constitute independent visual verification of rendered output.
+Payload validation is performed by the included pipeline stages; it should not be treated as a comprehensive external schema or security validation system. Runtime validation updates document processing state and does not independently verify visual correctness.
 
-Payload validation is implemented through the included validation stages and should not be treated as a comprehensive external schema or security validation system.
+## Potential areas for further development
 
-## Potential Areas for Further Development
-
-- Expanded automated tests and regression coverage.
+- Expanded automated and regression test coverage.
 - More configurable output handlers and rendering options.
 - Stronger request validation and API security controls.
 - Improved observability and rendering diagnostics.
-- Additional layout, component and theme modules.
-- More extensive documentation and integration examples.
+- Additional layouts, components and themes.
+- More extensive integration examples and documentation.
 
 These are possible future directions, not claims about functionality already implemented.
 
-## License and Usage
+## License and usage
 
 Copyright © 2026. All rights reserved.
 
 This repository is provided for viewing and technical evaluation. No open-source license is granted, and no permission to redistribute, modify or commercially reuse this code is implied.
 
 Third-party dependencies remain subject to their respective licenses.
-
-## Acknowledgement
-
-The project demonstrates an approach to structured document rendering, modular application architecture and browser-based automation.
-
