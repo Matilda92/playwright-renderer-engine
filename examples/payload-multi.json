@@ -1,0 +1,112 @@
+{
+  "version": "1.0",
+  "theme": "minimal",
+  "layout": "hero",
+  "slides": [
+    {
+      "id": "slide-1",
+      "metadata": {
+        "title": "Automation Strategy"
+      },
+      "components": [
+        {
+          "type": "title",
+          "text": "Automation Strategy"
+        },
+        {
+          "type": "paragraph",
+          "text": "Build systems that save time and remain easy to maintain."
+        },
+        {
+          "type": "image",
+          "src": "https://picsum.photos/seed/automation-one/1200/800",
+          "alt": "Automation workspace"
+        }
+      ]
+    },
+    {
+      "id": "slide-2",
+      "metadata": {
+        "title": "Structured Content"
+      },
+      "components": [
+        {
+          "type": "title",
+          "text": "Structured Content"
+        },
+        {
+          "type": "paragraph",
+          "text": "Turn structured JSON into consistent branded visual assets."
+        },
+        {
+          "type": "image",
+          "src": "https://picsum.photos/seed/automation-two/1200/800",
+          "alt": "Structured content workflow"
+        }
+      ]
+    },
+    {
+      "id": "slide-3",
+      "metadata": {
+        "title": "Multiple Outputs"
+      },
+      "components": [
+        {
+          "type": "title",
+          "text": "Multiple Outputs"
+        },
+        {
+          "type": "paragraph",
+          "text": "Generate PNG slides, PDFs, HTML and metadata from one document."
+        },
+        {
+          "type": "image",
+          "src": "https://picsum.photos/seed/automation-three/1200/800",
+          "alt": "Multiple content formats"
+        }
+      ]
+    },
+    {
+      "id": "slide-4",
+      "metadata": {
+        "title": "Workflow Integration"
+      },
+      "components": [
+        {
+          "type": "title",
+          "text": "Workflow Integration"
+        },
+        {
+          "type": "paragraph",
+          "text": "Connect the renderer to n8n, storage platforms and publishing tools."
+        },
+        {
+          "type": "image",
+          "src": "https://picsum.photos/seed/automation-four/1200/800",
+          "alt": "Connected workflow"
+        }
+      ]
+    },
+    {
+      "id": "slide-5",
+      "metadata": {
+        "title": "Ready to Publish"
+      },
+      "components": [
+        {
+          "type": "title",
+          "text": "Ready to Publish"
+        },
+        {
+          "type": "paragraph",
+          "text": "Download the generated assets before temporary cleanup runs."
+        },
+        {
+          "type": "image",
+          "src": "https://picsum.photos/seed/automation-five/1200/800",
+          "alt": "Published content"
+        }
+      ]
+    }
+  ]
+}

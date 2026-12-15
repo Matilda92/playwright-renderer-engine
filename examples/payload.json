@@ -1,0 +1,16 @@
+{
+  "version": "1.0",
+  "theme": "minimal",
+  "layout": "hero",
+  "slides": [
+    {
+      "id": "slide-1",
+      "metadata": { "title": "AI Automation" },
+      "components": [
+        { "type": "title", "text": "AI Automation" },
+        { "type": "paragraph", "text": "Build reliable workflow systems with clean architecture." },
+        { "type": "image", "src": "https://picsum.photos/1200/800", "alt": "Hero image" }
+      ]
+    }
+  ]
+}
