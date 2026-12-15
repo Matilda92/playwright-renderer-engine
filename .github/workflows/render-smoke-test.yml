@@ -1,0 +1,65 @@
+name: Render smoke test
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  render-smoke-test:
+    runs-on: ubuntu-latest
+    services:
+      gotenberg:
+        image: gotenberg/gotenberg:8
+        ports:
+          - 3000:3000
+
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+
+      - name: Wait for Gotenberg
+        run: |
+          for attempt in {1..30}; do
+            if curl --fail --silent http://localhost:3000/health >/dev/null; then
+              echo "Gotenberg is ready."
+              exit 0
+            fi
+            sleep 2
+          done
+          echo "Gotenberg did not become ready."
+          exit 1
+
+      - name: Run the end-to-end sample
+        env:
+          PUBLIC_BASE_URL: http://localhost:3005
+          GOTENBERG_URL: http://localhost:3000
+        run: |
+          npm run run-sample | tee render-smoke-test.log
+          grep -q '"state": "completed"' render-smoke-test.log
+          test -s output/job-demo-001/carousel.html
+          test -s output/job-demo-001/slide-1.png
+          test -s output/job-demo-001/carousel.pdf
+          test -s output/job-demo-001/metadata.json
+
+      - name: Upload rendered outputs and run log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: render-smoke-test-output
+          path: |
+            output/job-demo-001/
+            render-smoke-test.log
+          if-no-files-found: warn
