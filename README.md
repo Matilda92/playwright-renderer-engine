@@ -5,11 +5,11 @@
 ![Browser](https://img.shields.io/badge/rendering-Playwright%20%2F%20Chromium-45ba4b)
 ![License](https://img.shields.io/badge/license-Proprietary-lightgrey)
 
-**A structured document. Multiple output formats.**
+**A rendering engine, not just a template endpoint.**
 
-Playwright Renderer is an automation-first rendering engine that transforms structured JSON into HTML documents, PNG slide images, PDFs and rendering metadata. It is designed to serve as the rendering layer inside larger content-automation systems, keeping document rendering separate from upstream content generation and downstream storage or publishing.
+Playwright Renderer turns structured JSON into a document, then carries that document through a staged pipeline of validation, registry-driven composition, HTML serialization, browser rendering and output export. The result is more than a rendered page: callers receive a job state and a manifest that identifies the generated files.
 
-The engine combines a staged processing pipeline, registry-based modules, a document model, HTML serialization and browser-based rendering. Its HTTP interface allows external applications and automated workflows to submit documents for rendering.
+Its architecture separates content input from document composition and rendering infrastructure. Components, layouts, themes and output handlers are loaded as registry modules, while Playwright/Chromium and Gotenberg handle browser-based image rendering and PDF conversion. This makes the engine suitable as a rendering layer inside larger content-automation systems, without coupling it to upstream content generation or downstream publishing.
 
 > This repository is a selected, portfolio-oriented release. It includes application source, registry modules and generic examples while excluding private deployment configuration, internal dashboards, historical backups and operational artefacts.
 
@@ -40,7 +40,7 @@ The engine combines a staged processing pipeline, registry-based modules, a docu
 
 ## Architecture
 
-A request moves through document preparation before being rendered and exported. The API, pipeline, rendering services and artifact management have distinct responsibilities.
+A request moves through document preparation before it is rendered and exported. The API, pipeline, rendering services and artifact management have distinct responsibilities.
 
 ```mermaid
 flowchart TD
@@ -203,6 +203,61 @@ curl -X POST http://localhost:3005/render \
 ```
 
 The API accepts JSON request bodies with a 20 MB body-size limit. A successful response includes a job identifier, processing state and artifact manifest. Rendering errors are returned through the HTTP response.
+
+### Example successful response
+
+The API returns the manifest directly in the response. The example below shows the response structure for a completed single-slide job with PNG, PDF, HTML and metadata artifacts:
+
+```json
+{
+  "success": true,
+  "jobId": "job-1734264000000",
+  "state": "completed",
+  "manifest": {
+    "slides": [
+      "http://localhost:3005/images/job-1734264000000/slide-1.png"
+    ],
+    "pdf": "http://localhost:3005/images/job-1734264000000/carousel.pdf",
+    "thumbnail": "",
+    "html": "http://localhost:3005/images/job-1734264000000/carousel.html",
+    "metadata": "http://localhost:3005/images/job-1734264000000/metadata.json",
+    "artifacts": [
+      {
+        "kind": "html",
+        "role": "source",
+        "format": "html",
+        "filename": "carousel.html",
+        "url": "http://localhost:3005/images/job-1734264000000/carousel.html"
+      },
+      {
+        "kind": "image",
+        "role": "slide",
+        "format": "png",
+        "slideIndex": 0,
+        "filename": "slide-1.png",
+        "url": "http://localhost:3005/images/job-1734264000000/slide-1.png"
+      },
+      {
+        "kind": "pdf",
+        "role": "document",
+        "format": "pdf",
+        "slideIndex": null,
+        "filename": "carousel.pdf",
+        "url": "http://localhost:3005/images/job-1734264000000/carousel.pdf"
+      },
+      {
+        "kind": "metadata",
+        "role": "manifest",
+        "format": "json",
+        "filename": "metadata.json",
+        "url": "http://localhost:3005/images/job-1734264000000/metadata.json"
+      }
+    ]
+  }
+}
+```
+
+This is an illustrative response based on the current API and asset-manifest implementation; the job identifier and URLs are examples, not captured output from a verified run. The artifact list and slide URLs vary with the submitted document and enabled output handlers. The `thumbnail` field is currently present in the manifest shape but is empty in the included implementation.
 
 ### Payload shape
 
