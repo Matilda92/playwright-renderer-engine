@@ -204,9 +204,9 @@ curl -X POST http://localhost:3005/render \
 
 The API accepts JSON request bodies with a 20 MB body-size limit. A successful response includes a job identifier, processing state and artifact manifest. Rendering errors are returned through the HTTP response.
 
-### Example successful response
+### Example API response shape
 
-The API returns the manifest directly in the response. The example below shows the response structure for a completed single-slide job with PNG, PDF, HTML and metadata artifacts:
+The API returns the manifest directly in the response. The example below documents the response shape for a completed single-slide job with PNG, PDF, HTML and metadata artifacts. It is an illustrative API response, not a captured HTTP response; the observed sample-pipeline output is documented in the runtime verification section below:
 
 ```json
 {
@@ -257,7 +257,7 @@ The API returns the manifest directly in the response. The example below shows t
 }
 ```
 
-This is an illustrative response based on the current API and asset-manifest implementation; the job identifier and URLs are examples, not captured output from a verified run. The artifact list and slide URLs vary with the submitted document and enabled output handlers. The `thumbnail` field is currently present in the manifest shape but is empty in the included implementation.
+The job identifier and URLs above are placeholders used to explain the HTTP response contract; they are not captured API output. The artifact list and slide URLs vary with the submitted document and enabled output handlers. The `thumbnail` field is currently present in the manifest shape but is empty in the included implementation.
 
 ### Payload shape
 
@@ -359,7 +359,7 @@ playwright-renderer-engine/
 └── README.md
 ```
 
-## Testing and verification
+## Testing and runtime verification
 
 The public release includes a sample runner:
 
@@ -367,13 +367,37 @@ The public release includes a sample runner:
 npm run run-sample
 ```
 
+### Observed sample-pipeline run
+
+A GitHub Actions run on Ubuntu 24.04 completed the sample rendering pipeline using Node.js, Playwright/Chromium and a Gotenberg 8 service. The runner reported `state: completed`, an empty `errors` array, and generated the following artifacts for the included `job-demo-001` example:
+
+| Artifact | Observed filename | Result |
+|---|---|---|
+| HTML | `carousel.html` | Exported |
+| PNG slide | `slide-1.png` | Exported |
+| PDF | `carousel.pdf` | Exported |
+| Metadata | `metadata.json` | Listed in the manifest |
+
+The observed manifest identified these local artifact URLs:
+
+```text
+http://localhost:3005/images/job-demo-001/carousel.html
+http://localhost:3005/images/job-demo-001/slide-1.png
+http://localhost:3005/images/job-demo-001/carousel.pdf
+http://localhost:3005/images/job-demo-001/metadata.json
+```
+
+[View the GitHub Actions run and its logs](https://github.com/Matilda92/playwright-renderer-engine/actions/runs/49519838578).
+
+**Verification boundary:** the sample pipeline completed and exported the listed outputs, but the overall Actions job ended with exit code 1 after the sample process remained alive until its scheduled cleanup timer completed. Consequently, the subsequent HTTP API startup and `POST /render` verification steps were skipped. This run therefore demonstrates sample-pipeline rendering, not a successful end-to-end HTTP API test. The local URLs above are run-time manifest values from the CI environment; they are not publicly hosted artifacts.
+
+A dedicated automated regression test suite is not included in this release. The sample runner is an execution example, not a substitute for automated regression testing.
+
 Individual JavaScript files can be checked for syntax errors with:
 
 ```bash
 node --check path/to/file.js
 ```
-
-A dedicated automated regression test suite is not included in this release. The sample runner is an execution example, not a substitute for automated regression testing.
 
 ## Deployment and security considerations
 
